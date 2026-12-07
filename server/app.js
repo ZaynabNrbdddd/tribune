@@ -1,9 +1,10 @@
-/**
+﻿/**
  * Point d'entrée du serveur Express.
  * Lance l'API REST et sert les fichiers statiques du client.
  */
 
 require('dotenv').config();
+const initialiserDB = require('./scripts/init-db');
 
 const express      = require('express');
 const path         = require('path');
@@ -49,6 +50,12 @@ app.get('*', (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Tribune démarré sur http://localhost:${PORT}`);
+// Initialiser la DB avant d'écouter les connexions
+initialiserDB().then(() => {
+  app.listen(PORT, () => {
+    console.log(`Tribune démarré sur http://localhost:${PORT}`);
+  });
+}).catch(err => {
+  console.error('Impossible de démarrer : DB inaccessible.', err.message);
+  process.exit(1);
 });
