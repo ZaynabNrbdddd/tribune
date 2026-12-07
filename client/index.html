@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tribune - Coach d'eloquence</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Alerte navigateur incompatible (Chrome/Edge requis pour SpeechRecognition) -->
+  <div id="alerte-navigateur" class="alerte-navigateur hidden">
+    <div class="alerte-navigateur__contenu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <p>Tribune necessite <strong>Google Chrome</strong> ou <strong>Microsoft Edge</strong> pour la reconnaissance vocale.</p>
+      <p class="alerte-navigateur__sous">Votre navigateur actuel ne prend pas en charge l'API SpeechRecognition.</p>
+    </div>
+  </div>
+
+  <div id="app">
+
+    <!-- Navigation principale (visible uniquement apres connexion) -->
+    <nav id="nav-principale" class="nav hidden" role="navigation" aria-label="Navigation principale">
+      <a href="#" class="nav__marque" id="nav-accueil-lien" data-vue="accueil">Tribune</a>
+      <div class="nav__liens">
+        <button class="nav__lien" data-vue="accueil">Accueil</button>
+        <button class="nav__lien" data-vue="sujets">Sujets</button>
+        <button class="nav__lien" data-vue="historique">Historique</button>
+      </div>
+      <div class="nav__utilisateur">
+        <span id="nav-prenom" class="nav__prenom"></span>
+        <button id="btn-deconnexion" class="btn-discret">Quitter</button>
+      </div>
+    </nav>
+
+    <!-- ====================== VUE : AUTHENTIFICATION ====================== -->
+    <section id="vue-auth" class="vue vue--plein-ecran" aria-label="Connexion">
+      <div class="auth__rideau" aria-hidden="true"></div>
+      <div class="auth__panneau">
+        <div class="auth__entete">
+          <h1 class="auth__titre">Tribune</h1>
+          <div class="auth__trait" aria-hidden="true"></div>
+          <p class="auth__accroche">L'art de la parole se travaille.</p>
+        </div>
+
+        <div class="onglets" role="tablist" aria-label="Formulaires d'authentification">
+          <button class="onglet onglet--actif" role="tab" aria-selected="true"
+                  aria-controls="form-connexion" id="tab-connexion">Connexion</button>
+          <button class="onglet" role="tab" aria-selected="false"
+                  aria-controls="form-inscription" id="tab-inscription">Inscription</button>
+        </div>
+
+        <form id="form-connexion" class="form-auth" role="tabpanel" aria-labelledby="tab-connexion">
+          <div class="champ">
+            <label for="cx-email" class="champ__label">Adresse electronique</label>
+            <input type="email" id="cx-email" class="champ__input" required autocomplete="email"
+                   placeholder="votre@adresse.fr">
+          </div>
+          <div class="champ">
+            <label for="cx-mdp" class="champ__label">Mot de passe</label>
+            <input type="password" id="cx-mdp" class="champ__input" required
+                   autocomplete="current-password" placeholder="........">
+          </div>
+          <div id="erreur-connexion" class="message-erreur hidden" role="alert"></div>
+          <button type="submit" class="btn-principal btn-principal--large">Entrer en scene</button>
+          <p class="auth__info-demo">
+            Compte demo : demo@tribune.fr / Demo1234!
+          </p>
+        </form>
+
+        <form id="form-inscription" class="form-auth hidden" role="tabpanel"
+              aria-labelledby="tab-inscription">
+          <div class="champ">
+            <label for="in-prenom" class="champ__label">Prenom</label>
+            <input type="text" id="in-prenom" class="champ__input" required
+                   autocomplete="given-name" placeholder="Votre prenom">
+          </div>
+          <div class="champ">
+            <label for="in-email" class="champ__label">Adresse electronique</label>
+            <input type="email" id="in-email" class="champ__input" required
+                   autocomplete="email" placeholder="votre@adresse.fr">
+          </div>
+          <div class="champ">
+            <label for="in-mdp" class="champ__label">Mot de passe</label>
+            <input type="password" id="in-mdp" class="champ__input" required
+                   autocomplete="new-password" minlength="8" placeholder="8 caracteres minimum">
+          </div>
+          <div id="erreur-inscription" class="message-erreur hidden" role="alert"></div>
+          <button type="submit" class="btn-principal btn-principal--large">Creer mon compte</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ====================== VUE : ACCUEIL ====================== -->
+    <section id="vue-accueil" class="vue hidden" aria-label="Accueil">
+      <div class="contenu-centre">
+        <header class="entete-vue">
+          <h2 class="titre-vue">Bonsoir, <span id="accueil-prenom"></span>.</h2>
+          <p class="sous-titre-vue">Pret pour votre prochaine prise de parole ?</p>
+        </header>
+
+        <div class="grille-actions">
+          <button class="carte-action carte-action--principale" id="btn-nouvelle-session"
+                  aria-label="Lancer une nouvelle session">
+            <div class="carte-action__icone" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M12 2a4 4 0 0 1 4 4v7a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/>
+                <path d="M19 11a7 7 0 0 1-14 0M12 20v3M9 23h6"/>
+              </svg>
+            </div>
+            <h3 class="carte-action__titre">Nouvelle session</h3>
+            <p class="carte-action__texte">Lancer une prise de parole chronometree</p>
+          </button>
+
+          <button class="carte-action" id="btn-aller-sujets" aria-label="Parcourir la banque de sujets">
+            <div class="carte-action__icone" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M4 6h16M4 12h16M4 18h10"/>
+              </svg>
+            </div>
+            <h3 class="carte-action__titre">Banque de sujets</h3>
+            <p class="carte-action__texte">Parcourir ou tirer un sujet au hasard</p>
+          </button>
+
+          <button class="carte-action" id="btn-aller-historique" aria-label="Consulter mes sessions">
+            <div class="carte-action__icone" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/>
+              </svg>
+            </div>
+            <h3 class="carte-action__titre">Mes sessions</h3>
+            <p class="carte-action__texte">Consulter mes progres et replays</p>
+          </button>
+        </div>
+
+        <div id="zone-derniere-session" class="derniere-session hidden">
+          <div class="separateur-or" aria-hidden="true"></div>
+          <h3 class="titre-section">Derniere session</h3>
+          <div id="resume-derniere-session"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== VUE : SUJETS ====================== -->
+    <section id="vue-sujets" class="vue hidden" aria-label="Banque de sujets">
+      <div class="contenu-centre">
+        <header class="entete-vue">
+          <h2 class="titre-vue">Banque de sujets</h2>
+        </header>
+
+        <div class="barre-sujets">
+          <div class="filtres-theme" role="group" aria-label="Filtrer par theme">
+            <button class="filtre-theme filtre-theme--actif" data-theme="">Tous</button>
+            <button class="filtre-theme" data-theme="philosophie">Philosophie</button>
+            <button class="filtre-theme" data-theme="société">Societe</button>
+            <button class="filtre-theme" data-theme="art">Art</button>
+            <button class="filtre-theme" data-theme="existence">Existence</button>
+            <button class="filtre-theme" data-theme="éthique">Ethique</button>
+          </div>
+          <button id="btn-tirage-aleatoire" class="btn-or">Tirage au sort</button>
+        </div>
+
+        <div id="liste-sujets" class="liste-sujets" role="list"></div>
+
+        <div class="separateur-or" aria-hidden="true"></div>
+
+        <div class="ajouter-sujet">
+          <h3 class="titre-section">Ajouter un sujet personnel</h3>
+          <form id="form-nouveau-sujet" class="form-inline">
+            <div class="champ champ--large">
+              <label for="ns-titre" class="champ__label">Enonce du sujet</label>
+              <input type="text" id="ns-titre" class="champ__input"
+                     placeholder="Formulez votre question..." required minlength="5">
+            </div>
+            <div class="champ">
+              <label for="ns-theme" class="champ__label">Theme</label>
+              <select id="ns-theme" class="champ__select">
+                <option value="philosophie">Philosophie</option>
+                <option value="société">Societe</option>
+                <option value="art">Art</option>
+                <option value="existence">Existence</option>
+                <option value="éthique">Ethique</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-secondaire">Ajouter</button>
+          </form>
+          <div id="msg-sujet" class="message-info hidden" role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== VUE : PREPARATION ====================== -->
+    <section id="vue-preparation" class="vue hidden" aria-label="Preparation de la session">
+      <div class="contenu-centre preparation">
+        <header class="entete-vue">
+          <h2 class="titre-vue">Preparer la session</h2>
+        </header>
+
+        <div class="sujet-choisi" id="zone-sujet-choisi">
+          <p class="label-sujet">Sujet</p>
+          <p id="texte-sujet-choisi" class="texte-sujet-grand"></p>
+          <button id="btn-changer-sujet" class="btn-discret">Choisir un autre sujet</button>
+        </div>
+
+        <div class="reglages">
+          <div class="reglage-groupe">
+            <h3 class="titre-reglage">Duree cible</h3>
+            <div class="choix-duree" role="group" aria-label="Duree cible">
+              <button class="choix-btn choix-btn--actif" data-duree="60">1 min</button>
+              <button class="choix-btn" data-duree="180">3 min</button>
+              <button class="choix-btn" data-duree="300">5 min</button>
+              <label class="choix-personnalise">
+                <input type="number" id="duree-perso" class="champ__input champ__input--petit"
+                       min="1" max="60" placeholder="mm" aria-label="Duree personnalisee en minutes">
+                <span>min</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="reglage-groupe">
+            <h3 class="titre-reglage">Temps de preparation</h3>
+            <div class="choix-duree" role="group" aria-label="Temps de preparation">
+              <button class="choix-btn choix-btn--actif" data-prep="0">Aucun</button>
+              <button class="choix-btn" data-prep="60">1 min</button>
+              <button class="choix-btn" data-prep="120">2 min</button>
+              <button class="choix-btn" data-prep="300">5 min</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-lancer-session" class="btn-principal btn-principal--large btn-principal--cta">
+          Prendre la parole
+        </button>
+      </div>
+    </section>
+
+    <!-- ====================== VUE : SESSION EN COURS ====================== -->
+    <section id="vue-session" class="vue vue--session hidden" aria-label="Session en cours">
+
+      <div class="session__entete">
+        <p id="session-sujet-texte" class="session__sujet"></p>
+        <button id="btn-arreter-session" class="btn-danger" aria-label="Terminer la session">
+          Terminer
+        </button>
+      </div>
+
+      <!-- Compte a rebours de preparation -->
+      <div id="panneau-preparation" class="panneau-preparation hidden" aria-live="polite">
+        <div class="compte-rebours">
+          <span id="texte-compte-rebours" class="compte-rebours__valeur">0:00</span>
+        </div>
+        <p class="compte-rebours__label">Temps de preparation</p>
+      </div>
+
+      <!-- Session active -->
+      <div id="panneau-session-active" class="hidden">
+        <div class="chrono-zone">
+          <div id="chrono-valeur" class="chrono__valeur" aria-live="off">0:00</div>
+          <div class="chrono__barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="chrono-barre-remplissage" class="chrono__remplissage"></div>
+          </div>
+          <div id="alerte-fin" class="alerte-fin hidden" role="alert">30 secondes restantes</div>
+        </div>
+
+        <div class="niveau-zone">
+          <canvas id="canvas-niveau" width="320" height="48" aria-label="Niveau sonore en direct"></canvas>
+          <span id="etat-micro" class="etat-micro">Micro actif</span>
+        </div>
+
+        <div class="transcription-zone">
+          <div id="transcription-en-cours" class="transcription__texte" aria-live="polite" aria-atomic="false">
+            <span id="transcription-finale"></span><span id="transcription-interim" class="transcription__interim"></span>
+          </div>
+          <div id="etat-reconnaissance" class="etat-badge">En ecoute</div>
+        </div>
+
+        <div class="stats-direct">
+          <div class="stat-direct">
+            <span id="stat-mots" class="stat-direct__valeur">0</span>
+            <span class="stat-direct__label">mots</span>
+          </div>
+          <div class="stat-direct">
+            <span id="stat-debit" class="stat-direct__valeur">0</span>
+            <span class="stat-direct__label">mots / min</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ====================== VUE : RAPPORT ====================== -->
+    <section id="vue-rapport" class="vue hidden" aria-label="Rapport de session">
+      <div class="contenu-centre">
+        <header class="entete-vue">
+          <h2 class="titre-vue">Rapport de session</h2>
+          <p id="rapport-meta" class="rapport__meta"></p>
+        </header>
+
+        <div class="score-panneau">
+          <div class="score__cercle" aria-label="Score global">
+            <span id="score-valeur" class="score__chiffre">--</span>
+            <span class="score__sur">/ 100</span>
+          </div>
+          <div class="score__details">
+            <div class="critere">
+              <span class="critere__nom">Debit</span>
+              <div class="critere__barre"><div id="sb-debit" class="critere__remplissage"></div></div>
+              <span id="sv-debit" class="critere__val">--/25</span>
+            </div>
+            <div class="critere">
+              <span class="critere__nom">Respect du temps</span>
+              <div class="critere__barre"><div id="sb-temps" class="critere__remplissage"></div></div>
+              <span id="sv-temps" class="critere__val">--/20</span>
+            </div>
+            <div class="critere">
+              <span class="critere__nom">Tics de langage</span>
+              <div class="critere__barre"><div id="sb-tics" class="critere__remplissage"></div></div>
+              <span id="sv-tics" class="critere__val">--/25</span>
+            </div>
+            <div class="critere">
+              <span class="critere__nom">Richesse du vocabulaire</span>
+              <div class="critere__barre"><div id="sb-vocab" class="critere__remplissage"></div></div>
+              <span id="sv-vocab" class="critere__val">--/15</span>
+            </div>
+            <div class="critere">
+              <span class="critere__nom">Fluidite</span>
+              <div class="critere__barre"><div id="sb-fluidite" class="critere__remplissage"></div></div>
+              <span id="sv-fluidite" class="critere__val">--/15</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="separateur-or" aria-hidden="true"></div>
+
+        <div class="conseils-zone">
+          <h3 class="titre-section">3 conseils pour progresser</h3>
+          <ol id="liste-conseils" class="liste-conseils"></ol>
+        </div>
+
+        <div class="separateur-or" aria-hidden="true"></div>
+
+        <div class="graphique-zone">
+          <h3 class="titre-section">Evolution du debit</h3>
+          <div class="graphique-conteneur">
+            <canvas id="graphique-debit"></canvas>
+          </div>
+        </div>
+
+        <div class="separateur-or" aria-hidden="true"></div>
+
+        <div class="audio-zone">
+          <h3 class="titre-section">Reecoutez-vous</h3>
+          <audio id="lecteur-audio" controls class="lecteur-audio"></audio>
+        </div>
+
+        <div class="separateur-or" aria-hidden="true"></div>
+
+        <div class="transcription-annotee-zone">
+          <h3 class="titre-section">Transcription</h3>
+          <p class="aide-section">Les tics de langage detectes sont mis en evidence.</p>
+          <div id="transcription-annotee" class="transcription-annotee"></div>
+        </div>
+
+        <div class="chiffres-cles">
+          <div class="chiffre-cle">
+            <span id="ck-mots" class="chiffre-cle__val">--</span>
+            <span class="chiffre-cle__label">mots au total</span>
+          </div>
+          <div class="chiffre-cle">
+            <span id="ck-uniques" class="chiffre-cle__val">--</span>
+            <span class="chiffre-cle__label">mots uniques</span>
+          </div>
+          <div class="chiffre-cle">
+            <span id="ck-pauses-longues" class="chiffre-cle__val">--</span>
+            <span class="chiffre-cle__label">pauses longues</span>
+          </div>
+          <div class="chiffre-cle">
+            <span id="ck-tics" class="chiffre-cle__val">--</span>
+            <span class="chiffre-cle__label">tics detectes</span>
+          </div>
+        </div>
+
+        <div class="actions-rapport">
+          <button id="btn-nouvelle-session-rapport" class="btn-principal">Nouvelle session</button>
+          <button id="btn-voir-historique" class="btn-secondaire">Voir l'historique</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== VUE : HISTORIQUE ====================== -->
+    <section id="vue-historique" class="vue hidden" aria-label="Historique des sessions">
+      <div class="contenu-centre">
+        <header class="entete-vue">
+          <h2 class="titre-vue">Mes sessions</h2>
+        </header>
+
+        <div class="progression-zone">
+          <h3 class="titre-section">Progression</h3>
+          <div class="tabs-graphique" role="group" aria-label="Metrique a afficher">
+            <button class="tab-graph tab-graph--actif" data-metrique="score">Score</button>
+            <button class="tab-graph" data-metrique="debit">Debit</button>
+            <button class="tab-graph" data-metrique="tics">Tics</button>
+          </div>
+          <div class="graphique-conteneur">
+            <canvas id="graphique-progression"></canvas>
+          </div>
+        </div>
+
+        <div class="separateur-or" aria-hidden="true"></div>
+
+        <div id="liste-sessions-historique" class="liste-sessions" role="list"></div>
+      </div>
+    </section>
+
+  </div><!-- /#app -->
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Modules JavaScript (ordre important : les utilitaires avant le point d'entree) -->
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/analyse-audio.js"></script>
+  <script src="js/analyse-texte.js"></script>
+  <script src="js/reconnaissance.js"></script>
+  <script src="js/rapport.js"></script>
+  <script src="js/historique.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
